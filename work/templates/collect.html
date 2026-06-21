@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>数据收集</title>
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-4">
+    <nav class="navbar navbar-expand-lg bg-primary mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand text-white" href="/">首页</a>
+            <div class="navbar-nav">
+                <a class="nav-link text-white" href="/collect">数据收集</a>
+                <a class="nav-link text-white" href="/filter">数据筛选</a>
+                <a class="nav-link text-white" href="/train_fusion">知识融合训练</a>
+                <a class="nav-link text-white" href="/diagnose">诊断</a>
+            </div>
+        </div>
+    </nav>
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card p-3 mb-4">
+                <h4>手动录入单条病历</h4>
+                <form id="formSingle">
+                    <div class="mb-2">
+                        <label>年龄</label>
+                        <input class="form-control" name="age" type="number" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>血压</label>
+                        <input class="form-control" name="bp" type="number" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>血糖</label>
+                        <input class="form-control" name="glucose" type="number" step="0.01" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>胆固醇</label>
+                        <input class="form-control" name="cholesterol" type="number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>标签(0健康/1患病)</label>
+                        <input class="form-control" name="disease_label" type="number" min="0" max="1" required>
+                    </div>
+                    <button class="btn btn-primary w-100">提交录入</button>
+                </form>
+                <div id="msgSingle" class="mt-2"></div>
+            </div>
+            <div class="card p-3">
+                <h4>CSV批量上传</h4>
+                <form id="formCsv" enctype="multipart/form-data">
+                    <input type="file" name="file" accept=".csv" class="form-control mb-3" required>
+                    <button class="btn btn-success w-100">批量导入</button>
+                </form>
+                <div id="msgCsv" class="mt-2"></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3">
+                <h4>原始采集数据列表</h4>
+                <table class="table table-sm">
+                    <tr>
+                        <th>ID</th>
+                        <th>年龄</th>
+                        <th>血压</th>
+                        <th>血糖</th>
+                        <th>胆固醇</th>
+                        <th>标签</th>
+                    </tr>
+                    {% for item in data %}
+                    <tr>
+                        <td>{{item.id}}</td>
+                        <td>{{item.age}}</td>
+                        <td>{{item.bp}}</td>
+                        <td>{{item.glucose}}</td>
+                        <td>{{item.cholesterol}}</td>
+                        <td>{{item.disease_label}}</td>
+                    </tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </div>
+    </div>
+<script src="/static/js/chart.min.js"></script>
+<script>
+// 单条录入
+document.getElementById("formSingle").onsubmit = async e=>{
+    e.preventDefault();
+    let fd = new FormData(e.target);
+    let res = await fetch("/api/add_patient", {method:"POST", body:fd});
+    let data = await res.json();
+    document.getElementById("msgSingle").innerHTML = `<span class="text-success">录入成功，ID:${data.patient_id}</span>`;
+    setTimeout(()=>location.reload(),800);
+}
+// CSV上传
+document.getElementById("formCsv").onsubmit = async e=>{
+    e.preventDefault();
+    let fd = new FormData(e.target);
+    let res = await fetch("/api/upload_csv", {method:"POST", body:fd});
+    let data = await res.json();
+    document.getElementById("msgCsv").innerHTML = `<span class="text-success">导入${data.import_count}条数据</span>`;
+    setTimeout(()=>location.reload(),800);
+}
+</script>
+</body>
+</html>

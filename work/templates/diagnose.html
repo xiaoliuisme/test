@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>终生学习辅助诊断</title>
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-4">
+    <nav class="navbar navbar-expand-lg bg-primary mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand text-white" href="/">首页</a>
+            <div class="navbar-nav">
+                <a class="nav-link text-white" href="/collect">数据收集</a>
+                <a class="nav-link text-white" href="/filter">数据筛选</a>
+                <a class="nav-link text-white" href="/train_fusion">知识融合训练</a>
+                <a class="nav-link text-white active" href="/diagnose">辅助诊断</a>
+                <a class="nav-link text-white" href="/compare">模型对比</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card p-4">
+                <h4>患者指标输入</h4>
+                <form id="diagForm">
+                    <div class="mb-3">
+                        <label>患者年龄</label>
+                        <input name="age" class="form-control" type="number" min="1" max="120" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>血压数值</label>
+                        <input name="bp" class="form-control" type="number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>血糖值</label>
+                        <input name="glucose" class="form-control" step="0.01" type="number" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>胆固醇数值</label>
+                        <input name="cholesterol" class="form-control" type="number" required>
+                    </div>
+                    <button type="submit" class="btn btn-lg btn-primary w-100">开始AI辅助诊断</button>
+                </form>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-4">
+                <h4>诊断报告结果</h4>
+                <div id="resultBox" class="mt-4 fs-5">
+                    <p class="text-secondary">提交左侧表单后展示诊断结果</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const form = document.getElementById("diagForm");
+    const resultBox = document.getElementById("resultBox");
+    form.onsubmit = async (e) => {
+        e.preventDefault();
+        resultBox.innerHTML = "<span class='text-info'>模型推理中...</span>";
+        const fd = new FormData(form);
+        const res = await fetch("/api/predict", {method:"POST", body:fd});
+        const data = await res.json();
+        let color = data.ill_prob > 0.5 ? "text-danger" : "text-success";
+        resultBox.innerHTML = `
+            <p>健康概率：<b>${data.normal_prob}</b></p>
+            <p>患病风险概率：<b>${data.ill_prob}</b></p>
+            <p class="${color} fs-4">诊断结论：${data.result}</p>
+        `
+    }
+</script>
+</body>
+</html>

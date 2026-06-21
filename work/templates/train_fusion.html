@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>新旧知识融合终生学习训练</title>
+    <link href="/static/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container mt-4">
+    <nav class="navbar navbar-expand-lg bg-primary mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand text-white" href="/">首页</a>
+            <div class="navbar-nav">
+                <a class="nav-link text-white" href="/collect">数据收集</a>
+                <a class="nav-link text-white" href="/filter">数据筛选</a>
+                <a class="nav-link text-white active" href="/train_fusion">知识融合训练</a>
+                <a class="nav-link text-white" href="/diagnose">辅助诊断</a>
+                <a class="nav-link text-white" href="/compare">模型对比</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="alert alert-primary">
+        <h5>终生学习 EWC 新旧知识融合说明</h5>
+        <p>1. 旧任务：标签0（健康样本）训练基础模型；<br>
+        2. 新任务：标签1（患病样本）；<br>
+        3. EWC正则约束：训练新数据时保护旧任务权重，避免灾难性遗忘；<br>
+        4. λ参数：控制新旧知识平衡，数值越大越保护旧知识。</p>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card p-3">
+                <h5>步骤1：训练旧知识基础模型</h5>
+                <button id="trainOldBtn" class="btn btn-primary w-100">训练旧模型（健康样本）</button>
+                <div id="oldTrainMsg" class="mt-3"></div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card p-3">
+                <h5>步骤2：EWC新旧知识融合训练</h5>
+                <div class="mb-3">
+                    <label>EWC正则权重 λ</label>
+                    <input id="ewcLambda" class="form-control" type="number" value="1500" min="100" max="5000">
+                </div>
+                <button id="trainFusionBtn" class="btn btn-success w-100">融合训练（健康+患病）</button>
+                <div id="fusionTrainMsg" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3">
+        <h5>当前可用清洗数据集预览（共{{data|length}}条）</h5>
+        <div style="max-height:300px;overflow:auto;">
+            <table class="table table-sm table-bordered">
+                <tr>
+                    <th>ID</th>
+                    <th>年龄</th>
+                    <th>血压</th>
+                    <th>血糖</th>
+                    <th>胆固醇</th>
+                    <th>标签(0健康/1患病)</th>
+                </tr>
+                {% for item in data %}
+                <tr>
+                    <td>{{item.id}}</td>
+                    <td>{{item.age}}</td>
+                    <td>{{item.bp}}</td>
+                    <td>{{item.glucose}}</td>
+                    <td>{{item.cholesterol}}</td>
+                    <td>{{item.disease_label}}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+
+<script>
+    // 训练旧模型
+    const oldBtn = document.getElementById("trainOldBtn");
+    const oldMsg = document.getElementById("oldTrainMsg");
+    oldBtn.onclick = async () => {
+        oldBtn.disabled = true;
+        oldMsg.innerHTML = "<span class='text-info'>正在训练旧任务模型，请等待...</span>";
+        const res = await fetch("/api/train_old", {method:"POST"});
+        const ret = await res.json();
+        oldMsg.innerHTML = `<span class='text-success'>旧模型训练完成！旧任务准确率：${ret.acc_old_task}</span>`;
+        oldBtn.disabled = false;
+    }
+
+    // 融合训练
+    const fusionBtn = document.getElementById("trainFusionBtn");
+    const fusionMsg = document.getElementById("fusionTrainMsg");
+    fusionBtn.onclick = async () => {
+        fusionBtn.disabled = true;
+        fusionMsg.innerHTML = "<span class='text-info'>正在执行EWC新旧知识融合训练...</span>";
+        const lam = document.getElementById("ewcLambda").value;
+        const formData = new FormData();
+        formData.append("lam", lam);
+        const res = await fetch("/api/train_fusion", {method:"POST", body:formData});
+        const ret = await res.json();
+        fusionMsg.innerHTML = `<span class='text-success'>融合训练完成！旧任务准确率：${ret.acc_old}，新任务准确率：${ret.acc_new}</span>`;
+        fusionBtn.disabled = false;
+    }
+</script>
+</body>
+</html>
